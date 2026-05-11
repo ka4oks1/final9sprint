@@ -16,16 +16,13 @@ const (
 // generateRandomElements generates random elements.
 func generateRandomElements(size int) []int {
 	// ваш код здесь
-	if size <= 0 || size > SIZE {
-		return []int{}
+	if size <= 0 {
+		return nil
 	}
-
-	random := rand.NewSource(time.Now().Unix())
-
 	slick := make([]int, 0, size)
 	for i := 0; i < size; i++ {
 
-		slick = append(slick, int(random.Int63()))
+		slick = append(slick, rand.Int())
 	}
 	return slick
 }
@@ -38,26 +35,32 @@ func maximum(data []int) int {
 	return slices.Max(data)
 }
 
-var mu sync.Mutex
-
 // maxChunks returns the maximum number of elements in a chunks.
 func maxChunks(data []int) int {
+
+	if len(data) == 0 {
+		return 0
+	}
 	chunkLength := len(data) / CHUNKS
-	chunksMax := make([]int, 0, CHUNKS)
+	lastChunkLength := len(data) % CHUNKS
+	chunksMax := make([]int, CHUNKS)
 
 	var wg sync.WaitGroup
-
 	for i := 0; i < CHUNKS; i++ {
 
-		chunk := data[i*chunkLength : (i+1)*chunkLength]
+		var chunk []int
+		if i == CHUNKS-1 {
+			chunk = data[i*chunkLength : (i+1)*chunkLength+lastChunkLength]
+		} else {
+			chunk = data[i*chunkLength : (i+1)*chunkLength]
+		}
+
 		wg.Add(1)
 		go func(data []int) {
 			defer wg.Done()
-			currMax := maximum(data)
-			mu.Lock()
-			chunksMax = append(chunksMax, currMax)
 
-			mu.Unlock()
+			currMax := maximum(data)
+			chunksMax[i] = currMax
 
 		}(chunk)
 	}
@@ -68,7 +71,7 @@ func maxChunks(data []int) int {
 
 func main() {
 	fmt.Printf("Генерируем %d целых чисел\n", SIZE)
-	slik := generateRandomElements(SIZE)
+	slik := generateRandomElements(SIZE + 1)
 
 	fmt.Println("Ищем максимальное значение в один поток")
 	// ваш код здесь
